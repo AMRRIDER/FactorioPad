@@ -9,49 +9,27 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Inspect repo files
-        run: ls -     
+        run: ls -la
+
       - name: Build unsigned app
         run: |
           set -e
           PROJ=$(find . -maxdepth 3 -name "*.xcodeproj" | head -n 1)
-          if [ -n "$PROJ" ]; then
-            echo "Found project: $PROJ"
-            xcodebuild -project "$PROJ" -list
-            SCHEME=$(xcodebuild -project "$PROJ" -list -json | python3 -c "import json,sys; print(json.load(sys.stdin)['project']['schemes'][0])")
-            echo "Building scheme: $SCHEME"
-            xcodebuild \
-              -project "$PROJ" \
-              -scheme "$SCHEME" \
-              -sdk iphoneos \
-              -destination 'generic/platform=iOS' \
-              -configuration Release \
-              -derivedDataPath build \
-              CODE_SIGNING_ALLOWED=NO \
-              build
-          elif [ -f CMakeLists.txt ]; then
-            cmake -B build -G Xcode -DCMAKE_SYSTEM_NAME=iOS
-            cmake --build build --config Release -- CODE_SIGNING_ALLOWED=NO
-          elif [ -f Makefile ]; then
-            make
-          else
-            echo "No .xcodeproj, CMakeLists.txt, or Makefile found."
-            exit 1
-          fi
+          echo "Found project: $PROJ"
+          xcodebuild -project "$PROJ" -list
+          SCHEME=$(xcodebuild -project "$PROJ" -list -json | python3 -c "import json,sys; print(json.load(sys.stdin)['project']['schemes'][0])")
+          echo "Building scheme: $SCHEME"
+          xcodebuild -project "$PROJ" -scheme "$SCHEME" -sdk iphoneos -destination 'generic/platform=iOS' -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 
-
-      - name: Package IPA if an .app was produced
+      - name: Package IPA
         run: |
-          APP=$(find . -name "*.app" -type d | head -n 1)
-          if [ -n "$APP" ]; then
-            mkdir -p Payload
-            cp -R "$APP" Payload/
-            zip -r FactorioPad-unsigned.ipa Payload
-          else
-            echo "No .app bundle found in build output."
-            exit 1
-          fi
+          APP=$(find build -name "*.app" -type d | head -n 1)
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r FactorioPad-unsigned.ipa Payload
 
       - uses: actions/upload-artifact@v4
         with:
           name: FactorioPad-unsigned-ipa
           path: FactorioPad-unsigned.ipa
+
