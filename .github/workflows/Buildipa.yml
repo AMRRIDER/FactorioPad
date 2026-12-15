@@ -19,11 +19,15 @@ jobs:
           xcodebuild -project "$PROJ" -list
           SCHEME=$(xcodebuild -project "$PROJ" -list -json | python3 -c "import json,sys; print(json.load(sys.stdin)['project']['schemes'][0])")
           echo "Building scheme: $SCHEME"
-          xcodebuild -project "$PROJ" -scheme "$SCHEME" -sdk iphoneos -destination 'generic/platform=iOS' -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project "$PROJ" -scheme "$SCHEME" -sdk iphoneos -destination 'generic/platform=iOS' -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO 
 
       - name: Package IPA
         run: |
-          APP=$(find build -name "*.app" -type d | head -n 1)
+          set -e
+          find build -maxdepth 5
+          APP=$(find . -name "*.app" -type d | head -n 1)
+          echo "Found app: $APP"
+          test -n "$APP"
           mkdir -p Payload
           cp -R "$APP" Payload/
           zip -r FactorioPad-unsigned.ipa Payload
