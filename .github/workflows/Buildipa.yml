@@ -9,15 +9,19 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Inspect repo files
-        run: ls -la
-
+        run: ls -     
       - name: Build unsigned app
         run: |
           set -e
           PROJ=$(find . -maxdepth 3 -name "*.xcodeproj" | head -n 1)
           if [ -n "$PROJ" ]; then
+            echo "Found project: $PROJ"
+            xcodebuild -project "$PROJ" -list
+            SCHEME=$(xcodebuild -project "$PROJ" -list -json | python3 -c "import json,sys; print(json.load(sys.stdin)['project']['schemes'][0])")
+            echo "Building scheme: $SCHEME"
             xcodebuild \
               -project "$PROJ" \
+              -scheme "$SCHEME" \
               -sdk iphoneos \
               -destination 'generic/platform=iOS' \
               -configuration Release \
@@ -30,9 +34,10 @@ jobs:
           elif [ -f Makefile ]; then
             make
           else
-            echo "No .xcodeproj, CMakeLists.txt, or Makefile found. Check the ls -la output above."
+            echo "No .xcodeproj, CMakeLists.txt, or Makefile found."
             exit 1
           fi
+
 
       - name: Package IPA if an .app was produced
         run: |
